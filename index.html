@@ -1100,6 +1100,17 @@
                       window.renderBlogFeed(posts);
                 }
 
+                // Deep Link Check for Blog Posts (Post-Data Load)
+                // This ensures that if the user linked directly to a blog post, we open it now that data is ready.
+                const currentPath = window.location.pathname;
+                if (currentPath.includes('/blog/') && window.openReader) {
+                    const parts = currentPath.split('/blog/');
+                    if (parts[1]) {
+                         // Use a small timeout to allow the DOM list to render first (though openReader hides it)
+                         setTimeout(() => window.openReader(parts[1]), 100);
+                    }
+                }
+
             } catch (e) {
                 console.error("Error fetching data:", e);
                 // Fallback
@@ -1665,12 +1676,15 @@ My next big focus will be on the 'Creative' video idea outlined in my previous p
                  // For now, we rely on the host handling the path correctly after the root is loaded.
             }
 
-            const pathSegments = path.split('/');
+            // Clean leading/trailing slashes for robust matching
+            const cleanPath = path.replace(/^\/+|\/+$/g, '');
+            const pathSegments = cleanPath.split('/');
+            
             let routeId;
             
             // --- DEFENSIVE ROUTE RESOLUTION FIX ---
             // If the path is empty or equivalent to the root path (""), explicitly set routeId to 'home'.
-            if (path === "" || path === "/") {
+            if (cleanPath === "") {
                 routeId = 'home';
             } else {
                 routeId = pathSegments[0];
@@ -1681,8 +1695,9 @@ My next big focus will be on the 'Creative' video idea outlined in my previous p
                 showPage(routeId, false); 
 
                 // Handle deep link into blog post (e.g., /blog/post_id)
+                // Note: Actual reader opening is now also handled in loadDynamicContent to catch async data
                 if (routeId === 'blog' && pathSegments.length > 1 && pathSegments[1]) {
-                    // Open the specific post if an ID is present
+                    // Try opening specific post if an ID is present (if data is ready)
                     openReader(pathSegments[1]);  
                 }
             } else {
@@ -2018,8 +2033,8 @@ My next big focus will be on the 'Creative' video idea outlined in my previous p
             const isDeepLink = !!redirectPath || (currentPath.length > 1 && currentPath !== '/index.html' && currentPath !== '/');
 
             // 2. BOOT SPEED CONFIGURATION
-            // If it's a deep link, we make the loading bar 5x faster
-            const speedMultiplier = isDeepLink ? 5 : 1; 
+            // If it's a deep link, we make the loading bar 2.5x faster (Updated from 5x)
+            const speedMultiplier = isDeepLink ? 2.5 : 1; 
 
             // Boot screen animation
             const bar = document.getElementById('boot-bar'); 
