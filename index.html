@@ -1102,7 +1102,10 @@
 
                 // Deep Link Check for Blog Posts (Post-Data Load)
                 // This ensures that if the user linked directly to a blog post, we open it now that data is ready.
-                const currentPath = window.location.pathname;
+                // We check storage here too in case load event hasn't fired yet
+                const rPath = sessionStorage.getItem('redirectPath'); 
+                const currentPath = rPath ? rPath : window.location.pathname;
+
                 if (currentPath.includes('/blog/') && window.openReader) {
                     const parts = currentPath.split('/blog/');
                     if (parts[1]) {
@@ -2026,11 +2029,17 @@ My next big focus will be on the 'Creative' video idea outlined in my previous p
         // --- 6. INIT ---
         window.addEventListener('load', () => {
             
-            // 1. DETECT DEEP LINK (Check if user is going somewhere specific)
-            // We check your 404 redirect hack (sessionStorage) AND the current URL path
+            // 1. URL FIX & DEEP LINK DETECTION (Moved to top to run immediately)
+            // If the user arrived via a 404 redirect, fix the URL bar NOW.
             const redirectPath = sessionStorage.getItem('redirectPath');
+            if(redirectPath) {
+                history.replaceState(null, null, redirectPath);
+                sessionStorage.removeItem('redirectPath');
+            }
+            
+            // Now window.location.pathname is correct (e.g. "/projects" or "/blog/my-post")
             const currentPath = window.location.pathname;
-            const isDeepLink = !!redirectPath || (currentPath.length > 1 && currentPath !== '/index.html' && currentPath !== '/');
+            const isDeepLink = (currentPath.length > 1 && currentPath !== '/index.html' && currentPath !== '/');
 
             // 2. BOOT SPEED CONFIGURATION
             // If it's a deep link, we make the loading bar 2.5x faster (Updated from 5x)
